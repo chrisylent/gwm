@@ -26,6 +26,7 @@
     <a href="#unit" data-v="unit">Model</a>
     <a href="#harga" data-v="harga">Harga &amp; promo</a>
     <a href="#test-drive" data-v="test-drive">Test drive</a>
+    <a href="#artikel" data-v="artikel">Artikel</a>
   </nav>
   <span id="modeBadge" class="mode" hidden>Mode demo</span>
 </header>
@@ -44,7 +45,7 @@
       <p class="eyebrow">Asisten AI GWM</p>
       <form id="aiForm" class="aibox" autocomplete="off">
         <svg class="aiIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
-        <input id="aiInput" type="search" maxlength="300" placeholder="Tanyakan fitur, mis. &quot;mobil listrik paling jauh jarak tempuhnya?&quot;" aria-label="Pertanyaan untuk AI">
+        <input id="aiInput" type="search" maxlength="300" placeholder="Tanya fitur, baterai, garansi…" aria-label="Pertanyaan untuk AI">
         <button type="submit" class="btn dark" id="aiBtn">Tanya AI</button>
       </form>
       <div class="chips" id="quickChips">
@@ -79,6 +80,12 @@
       <button type="button" id="quickAsk"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/></svg><b>Tanya AI</b><span>Bandingkan fitur, baterai, dan garansi</span></button>
       <a id="quickWa" href="#harga"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg><b>Konsultasi sales</b><span>Hubungi tim GWM Jogja</span></a>
     </div>
+
+    <section class="homeArt">
+      <div class="sectionHead"><p class="eyebrow">Artikel &amp; tips</p><h2 class="caps">Seputar mobil GWM</h2></div>
+      <div class="artGrid" id="homeArticles"></div>
+      <p class="center"><a class="btn" href="#artikel">Lihat semua artikel</a></p>
+    </section>
 
     <div class="why">
       <div class="whyImg" id="whyImg"></div>
@@ -132,6 +139,15 @@
     <div id="tdDone" class="done" hidden></div>
   </section>
 
+  <!-- ARTIKEL -->
+  <section id="view-artikel" class="view" hidden>
+    <p class="eyebrow" style="margin-top:16px">Artikel &amp; tips</p>
+    <h2>Seputar mobil GWM</h2>
+    <input id="artQ" type="search" class="artSearch" placeholder="Cari artikel" aria-label="Cari artikel">
+    <div class="artGrid" id="artList"></div>
+    <p id="artEmpty" class="muted" hidden>Belum ada artikel yang cocok.</p>
+  </section>
+
   <!-- ADMIN -->
   <section id="view-admin" class="view" hidden>
     <div id="adminLogin">
@@ -151,12 +167,14 @@
         <button data-tab="galeri" role="tab">Galeri</button>
         <button data-tab="leads" role="tab">Data customer</button>
         <button data-tab="td" role="tab">Test drive</button>
+        <button data-tab="artikel" role="tab">Artikel &amp; AI</button>
       </div>
       <div id="tab-harga" class="tab"></div>
       <div id="tab-promo" class="tab" hidden></div>
       <div id="tab-galeri" class="tab" hidden></div>
       <div id="tab-leads" class="tab" hidden></div>
       <div id="tab-td" class="tab" hidden></div>
+      <div id="tab-artikel" class="tab" hidden></div>
     </div>
   </section>
 </main>
@@ -164,7 +182,7 @@
 <footer class="foot" id="foot">
   <div class="footIn">
     <div><b id="footName">GWM Jogja</b><p>Dealer resmi GWM di Yogyakarta untuk HAVAL, TANK, ORA dan WEY.</p></div>
-    <div><b>Menu</b><a href="#unit">Model</a><a href="#harga">Harga &amp; promo</a><a href="#test-drive">Test drive</a><a href="#admin">Admin</a></div>
+    <div><b>Menu</b><a href="#unit">Model</a><a href="artikel/">Artikel</a><a href="#harga">Harga &amp; promo</a><a href="#test-drive">Test drive</a><a href="#admin">Admin</a></div>
     <div><b>Kontak</b><a id="footWa" hidden>WhatsApp <span id="footWaNum"></span></a></div>
     <div><b>Info</b><p>Spesifikasi dari gwmauto.co.id. Harga OTR Yogyakarta dan promo dapat berubah sewaktu-waktu.</p></div>
   </div>
@@ -177,6 +195,7 @@
   <a href="#unit" data-v="unit"><svg viewBox="0 0 24 24"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/></svg>Unit</a>
   <a href="#harga" data-v="harga"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Harga &amp; promo</a>
   <a href="#test-drive" data-v="test-drive"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M5 16l5-3M19 16l-5-3"/></svg>Test drive</a>
+  <a href="#artikel" data-v="artikel"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Artikel</a>
   <a href="#admin" data-v="admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Admin</a>
 </nav>
 
@@ -203,11 +222,18 @@
   <div class="sheet wide" id="detailBody"></div>
 </div>
 
+<!-- Baca artikel (artikel draf/mode demo) -->
+<div class="modal" id="articleModal" hidden role="dialog" aria-modal="true">
+  <div class="sheet wide" id="articleBody"></div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="config.js"></script>
 <script src="units.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
+<script type="module" src="lib/articles-seed.mjs"></script>
+<script type="module" src="lib/articles-lib.mjs"></script>
 <script src="app.js" defer></script>
 </body>
 </html>

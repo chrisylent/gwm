@@ -1,6 +1,6 @@
 // Service worker: app shell bisa dibuka offline; data (harga, promo, leads) selalu dari server.
-const CACHE = "gwm-jogja-v4";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "units.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "gwm-jogja-v6";
+const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "units.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "lib/articles-lib.mjs", "lib/articles-seed.mjs"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

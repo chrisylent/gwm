@@ -61,7 +61,16 @@ const Local = {
   },
   async deleteImage(id) { this.put("gallery", this.db("gallery").filter(x => x.id !== id)); },
   async resetGallery(unit_id) { this.put("gallery", this.db("gallery").filter(x => x.unit_id !== unit_id)); },
-  async ai() { return null; }
+  async ai() { return null; },
+  async listArticles() { return this.db("articles").filter(a => a.status === "published"); },
+  async adminArticles() { return [...this.db("articles")].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))); },
+  async saveArticle(a) {
+    const now = new Date().toISOString(), all = this.db("articles"), old = all.find(x => x.id === a.id);
+    const row = { ...old, ...a, id: a.id || uid(), updated_at: now, published_at: old?.published_at || (a.status === "published" ? now : null) };
+    this.put("articles", old ? all.map(x => x.id === row.id ? row : x) : [row, ...all]);
+  },
+  async deleteArticle(id) { this.put("articles", this.db("articles").filter(x => x.id !== id)); },
+  async aiArticle() { return null; }
 };
 
 const Supa = {
@@ -96,6 +105,16 @@ const Supa = {
   },
   async deleteImage(id) { const c = await supa(); chk(await c.from("gallery").delete().eq("id", id)); },
   async resetGallery(unit_id) { const c = await supa(); chk(await c.from("gallery").delete().eq("unit_id", unit_id)); },
+  async listArticles() { const c = await supa(); return chk(await c.from("articles").select("slug,title,description,cover,unit_id,body,keywords,published_at,updated_at,status").eq("status", "published").order("published_at", { ascending: false }).limit(200)); },
+  async adminArticles() { const c = await supa(); return chk(await c.from("articles").select("*").order("updated_at", { ascending: false })); },
+  async saveArticle(a) { const c = await supa(); const { id, ...rest } = a; rest.unit_id = rest.unit_id || null; rest.cover = rest.cover || null; chk(id ? await c.from("articles").update(rest).eq("id", id) : await c.from("articles").insert(rest)); },
+  async deleteArticle(id) { const c = await supa(); chk(await c.from("articles").delete().eq("id", id)); },
+  async aiArticle(params) {
+    const c = await supa(); const { data, error } = await c.functions.invoke("ai-article", { body: params });
+    if (error) throw new Error("AI belum aktif atau gagal (" + (error.context?.status || error.message) + "). Lihat README langkah 3.");
+    if (data?.error) throw new Error("AI: " + data.error);
+    return data;
+  },
   async ai(question) {
     const r = await fetch(CFG.supabaseUrl + "/functions/v1/ai-search", { method: "POST", headers: { "Content-Type": "application/json", apikey: CFG.supabaseAnonKey, Authorization: "Bearer " + CFG.supabaseAnonKey }, body: JSON.stringify({ question }) });
     if (!r.ok) throw new Error("AI tidak tersedia (" + r.status + ")");
@@ -225,7 +244,7 @@ function heroMedia(u, kind, i) {
   return img.replace("<img ", '<img class="kenburns" '); // belum ada video: gambar dengan gerak sinematik pelan
 }
 $("#heroTrack").innerHTML = SLIDES.map(([id, title, sub, kind], i) => { const u = byId[id]; return `<div class="slide${kind === "video" ? " cine" : ""}" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${SLIDES.length}">
-  ${heroMedia(u, kind, i)}
+  <div class="media">${heroMedia(u, kind, i)}</div>
   <div class="slideText"><p class="eyebrow">${esc(u.brand)} · ${esc(u.typeLabel)}</p><h1>${esc(u.name)}</h1><p>${esc(title)} ${esc(sub)}</p>
   <div class="row"><button class="btn solidlight" data-detail="${id}">Jelajahi</button><button class="btn light" data-td="${id}">Test drive</button></div></div></div>`; }).join("");
 $("#heroDots").innerHTML = SLIDES.map((_, i) => `<button aria-label="Slide ${i + 1}" data-i="${i}"></button>`).join("");
@@ -432,7 +451,7 @@ function showTab(t) {
   $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   $$(".tab").forEach(x => x.hidden = x.id !== "tab-" + t);
   const el = $("#tab-" + t); el.innerHTML = `<p><span class="spin"></span> Memuat…</p>`;
-  ({ harga: tabHarga, promo: tabPromo, galeri: tabGaleri, leads: tabLeads, td: tabTd })[t](el).catch(x => el.innerHTML = `<p class="err">Gagal memuat: ${esc(x.message)}</p>`);
+  ({ harga: tabHarga, promo: tabPromo, galeri: tabGaleri, leads: tabLeads, td: tabTd, artikel: tabArtikel })[t](el).catch(x => el.innerHTML = `<p class="err">Gagal memuat: ${esc(x.message)}</p>`);
 }
 async function tabHarga(el) {
   const pm = Object.fromEntries((await store.listPrices()).map(p => [p.variant_id, p]));
@@ -548,8 +567,165 @@ async function tabTd(el) {
   };
 }
 
+/* ---------------- ARTIKEL ---------------- */
+const ART = window.GWM_ARTLIB || { md: t => `<p>${esc(t)}</p>`, slugify: t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), readMinutes: () => 1, fmtDateID: d => fmtDate(d), plain: t => String(t) };
+const SEEDS = (window.GWM_ARTICLES || []).map(a => ({ ...a, seed: true, status: "published" }));
+let pubArticles = [];
+const mergedArticles = () => { const own = new Set(pubArticles.map(a => a.slug)); return [...pubArticles, ...SEEDS.filter(a => !own.has(a.slug))].sort((a, b) => String(b.published_at).localeCompare(String(a.published_at))); };
+// Halaman artikel asli (/artikel/slug/) ada untuk artikel bawaan, dan untuk artikel database jika hosting Netlify (lihat README).
+const hasPage = a => a.seed || (useSupa && CFG.articlePages !== false);
+function artCard(a) {
+  const img = safeUrl(a.cover);
+  const inner = `<span class="artImg">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span class="artDate">${esc(ART.fmtDateID(a.published_at))} · ${ART.readMinutes(a.body)} menit baca</span><b>${esc(a.title)}</b><span class="artDesc">${esc(a.description || "")}</span><span class="link">Baca</span>`;
+  return hasPage(a) ? `<a class="artCard" href="artikel/${esc(a.slug)}/">${inner}</a>` : `<button type="button" class="artCard" data-read="${esc(a.slug)}">${inner}</button>`;
+}
+function renderArticles() {
+  const all = mergedArticles();
+  $("#homeArticles").innerHTML = all.slice(0, 3).map(artCard).join("");
+  const q = ($("#artQ").value || "").toLowerCase().trim();
+  const list = all.filter(a => !q || [a.title, a.description, a.keywords].join(" ").toLowerCase().includes(q));
+  $("#artList").innerHTML = list.map(artCard).join("");
+  $("#artEmpty").hidden = list.length > 0;
+}
+async function loadArticles() { try { pubArticles = (await store.listArticles()) || []; } catch { pubArticles = []; } renderArticles(); }
+function readArticle(a) {
+  const img = safeUrl(a.cover);
+  $("#articleBody").innerHTML = `<div class="sheethead"><p class="eyebrow" style="margin:0">${a.status === "published" ? "Artikel" : "Pratinjau draf"}</p><button class="x" data-close aria-label="Tutup">✕</button></div>
+    <article class="art inModal"><h1>${esc(a.title)}</h1><p class="artMeta">${esc(ART.fmtDateID(a.published_at || new Date()))} · ${ART.readMinutes(a.body)} menit baca</p>
+    ${img ? `<figure class="artCover"><img src="${esc(img)}" alt="" onerror="this.parentNode.remove()"></figure>` : ""}<div class="artBody">${ART.md(a.body)}</div></article>`;
+  showModal("#articleModal");
+}
+$("#artQ").addEventListener("input", renderArticles);
+for (const el of [$("#artList"), $("#homeArticles")]) el.addEventListener("click", e => {
+  const b = e.target.closest("[data-read]"); if (!b) return;
+  const a = mergedArticles().find(x => x.slug === b.dataset.read); if (a) readArticle(a);
+});
+$("#articleBody").addEventListener("click", e => {
+  const a = e.target.closest("a[href^='#']"); if (a) hideModal($("#articleModal"));
+});
+
+// Draf otomatis tanpa AI (mode demo / AI belum aktif): disusun dari data spesifikasi.
+function localDraft({ topic, keyword, unit_id }) {
+  const u = byId[unit_id] || null, kw = keyword || topic || (u ? u.name : "mobil GWM");
+  const title = (topic || (u ? `${u.name}: Spesifikasi, Fitur, dan Garansi` : `Panduan ${kw} di Yogyakarta`)).slice(0, 90);
+  const units = u ? [u] : UNITS;
+  const body = [
+    `Mencari informasi tentang **${kw}**? Artikel ini merangkum hal penting yang perlu Anda ketahui berdasarkan data resmi GWM Indonesia, supaya Anda bisa memilih dengan lebih yakin.`,
+    ...units.flatMap(x => [`## ${x.name}`, `${x.name} adalah ${x.typeLabel.toLowerCase()} untuk ${x.seats} penumpang. ${x.range}.`,
+      `- **Baterai:** ${x.battery}`, `- **Tenaga:** ${x.power}`, `- **Penggerak:** ${x.drive}`, `- **Garansi kendaraan:** ${x.warranty.vehicle}`, `- **Garansi baterai:** ${x.warranty.battery}`, "",
+      `Fitur unggulan: ${x.features.join(", ")}.`]),
+    `## Kesimpulan`,
+    `Setiap unit GWM punya karakter berbeda. Cara terbaik untuk memastikan pilihan Anda adalah mencobanya langsung. [Jadwalkan test drive](/#test-drive) atau [cek harga OTR Yogyakarta](/#harga).`
+  ].join("\n\n").replace(/\n\n- /g, "\n- ");
+  return { title, slug: ART.slugify(title), description: `${title}. Rangkuman spesifikasi, fitur, dan garansi dari GWM Jogja.`.slice(0, 158), keywords: [kw, u ? u.name : "mobil gwm", "gwm jogja", "gwm yogyakarta"].join(", "), body, unit_id: unit_id || "", cover: u ? u.gallery[0] : "" };
+}
+
+function seoChecks(a) {
+  const kw = (a.keywords || "").split(",")[0].trim().toLowerCase();
+  const words = ART.plain(a.body).split(" ").filter(Boolean).length;
+  const first = (a.body || "").split(/\n\s*\n/)[0].toLowerCase();
+  return [
+    [a.title.length >= 30 && a.title.length <= 65, `Panjang judul ${a.title.length} karakter (ideal 30-65)`],
+    [a.description.length >= 120 && a.description.length <= 160, `Meta description ${a.description.length} karakter (ideal 120-160)`],
+    [!!kw && a.title.toLowerCase().includes(kw), kw ? `Kata kunci "${kw}" ada di judul` : "Isi kata kunci (pertama = utama)"],
+    [!!kw && first.includes(kw), "Kata kunci ada di paragraf pembuka"],
+    [/^##\s/m.test(a.body), "Ada subjudul (##)"],
+    [words >= 400, `${words} kata (disarankan minimal 400)`],
+    [/\]\(\/#(test-drive|harga)\)/.test(a.body), "Ada tautan ke test drive / harga"],
+    [!!safeUrl(a.cover), "Ada gambar sampul"]
+  ];
+}
+
+async function tabArtikel(el) {
+  const rows = await store.adminArticles();
+  const unitOpts = `<option value="">Umum (semua unit)</option>` + UNITS.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join("");
+  el.innerHTML = `
+  <div class="aiGen">
+    <p class="eyebrow">AI pembuat artikel</p>
+    <p class="small muted">${useSupa ? "AI menulis draf SEO dari data resmi unit. Periksa dulu sebelum diterbitkan." : "Mode demo: draf disusun otomatis dari data spesifikasi. AI Claude aktif setelah Supabase dan API key dipasang (lihat README)."}</p>
+    <form id="aiArtForm" class="form">
+      <label>Topik atau judul yang diinginkan<input name="topic" maxlength="300" placeholder="mis. Keunggulan ORA 03 untuk mahasiswa dan pekerja di Jogja"></label>
+      <div class="two"><label>Kata kunci utama<input name="keyword" maxlength="120" placeholder="mis. mobil listrik jogja"></label><label>Unit<select name="unit_id">${unitOpts}</select></label></div>
+      <div class="two"><label>Panjang<select name="length"><option value="pendek">Pendek (±450 kata)</option><option value="sedang" selected>Sedang (±800 kata)</option><option value="panjang">Panjang (±1.200 kata)</option></select></label>
+      <label>Gaya bahasa<select name="tone"><option>informatif dan ramah</option><option>santai dan akrab</option><option>formal dan profesional</option><option>persuasif untuk penjualan</option></select></label></div>
+      <div class="chips left" id="artIdeas">${["Mobil listrik untuk harian di Jogja", "Perbandingan hybrid vs diesel untuk keluarga", "Tips mudik dengan SUV hybrid", "Fitur ADAS yang membantu di jalan kota", "Mobil 7 penumpang untuk wisata keluarga"].map(t => `<button type="button">${t}</button>`).join("")}</div>
+      <button class="btn dark" id="aiArtBtn">Buat draf artikel</button>
+    </form>
+  </div>
+
+  <form id="artForm" class="form artEditor"><input type="hidden" name="id">
+    <h3>Editor artikel</h3>
+    <label>Judul<input name="title" required maxlength="160"></label>
+    <label>Slug (alamat halaman)<input name="slug" required maxlength="90" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="otomatis dari judul"></label>
+    <label>Meta description <span class="opt" id="descCount"></span><textarea name="description" rows="2" maxlength="300"></textarea></label>
+    <div class="two"><label>Kata kunci (pisahkan koma; pertama = utama)<input name="keywords" maxlength="300"></label><label>Unit terkait<select name="unit_id">${unitOpts}</select></label></div>
+    <label>Gambar sampul (URL https)<input name="cover" type="url" placeholder="otomatis memakai foto unit jika kosong"></label>
+    <label>Isi artikel (## subjudul, - daftar, **tebal**, [teks](/#test-drive))<textarea name="body" rows="16" required></textarea></label>
+    <div class="seo" id="seoBox"></div>
+    <div class="row"><select name="status"><option value="draft">Draf</option><option value="published">Terbitkan</option></select>
+    <button class="btn dark">Simpan</button><button type="button" class="btn ghost" id="artPreview">Pratinjau</button><button type="button" class="btn ghost" id="artNew">Artikel baru</button></div>
+  </form>
+
+  <h3>Daftar artikel</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Judul</th><th>Status</th><th>Diperbarui</th><th></th></tr></thead><tbody>
+  ${rows.map(a => `<tr data-id="${esc(a.id)}"><td>${esc(a.title)}<br><span class="small muted">/artikel/${esc(a.slug)}/</span></td><td>${a.status === "published" ? "Terbit" : "Draf"}</td><td>${esc(fmtDate(a.updated_at))}</td><td><button class="btn sm ghost" data-edit>Ubah</button> <button class="btn sm danger" data-del>Hapus</button></td></tr>`).join("")}
+  ${SEEDS.map(a => `<tr><td>${esc(a.title)}<br><span class="small muted">/artikel/${esc(a.slug)}/</span></td><td>Bawaan</td><td>${esc(fmtDate(a.published_at))}</td><td><a class="btn sm ghost" href="artikel/${esc(a.slug)}/" target="_blank" rel="noopener">Lihat</a></td></tr>`).join("")}
+  </tbody></table></div>`;
+
+  const f = $("#artForm", el), F = n => f.elements[n], g = $("#aiArtForm", el);
+  let slugTouched = false;
+  const current = () => ({ title: F("title").value.trim(), slug: F("slug").value.trim(), description: F("description").value.trim(), keywords: F("keywords").value.trim(), unit_id: F("unit_id").value, cover: F("cover").value.trim(), body: F("body").value.trim(), status: F("status").value });
+  const refresh = () => {
+    const a = current(); $("#descCount", el).textContent = `(${a.description.length}/160)`;
+    $("#seoBox", el).innerHTML = `<b>Cek SEO</b><ul>${seoChecks(a).map(([ok, t]) => `<li class="${ok ? "ok" : "no"}">${ok ? "✓" : "•"} ${esc(t)}</li>`).join("")}</ul>`;
+  };
+  const fill = a => { for (const k of ["title", "slug", "description", "keywords", "unit_id", "cover", "body"]) F(k).value = a[k] || ""; F("id").value = a.id || ""; F("status").value = a.status || "draft"; slugTouched = !!a.id; refresh(); f.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  f.addEventListener("input", e => { if (e.target.name === "slug") slugTouched = true; if (e.target.name === "title" && !slugTouched) F("slug").value = ART.slugify(F("title").value); refresh(); });
+  F("unit_id").addEventListener("change", () => { if (!F("cover").value && byId[F("unit_id").value]) F("cover").value = byId[F("unit_id").value].gallery[0]; refresh(); });
+  refresh();
+  $("#artIdeas", el).onclick = e => { const b = e.target.closest("button"); if (b) g.elements.topic.value = b.textContent; };
+  g.onsubmit = async e => {
+    e.preventDefault();
+    const p = { topic: g.elements.topic.value.trim(), keyword: g.elements.keyword.value.trim(), unit_id: g.elements.unit_id.value, length: g.elements.length.value, tone: g.elements.tone.value, existing: mergedArticles().map(a => a.title) };
+    if (!p.topic && !p.keyword) return toast("Isi topik atau kata kunci");
+    const btn = $("#aiArtBtn", el); btn.disabled = true; btn.innerHTML = `<span class="spin"></span> AI sedang menulis…`;
+    try {
+      let d = await store.aiArticle(p);
+      if (!d) d = localDraft(p);
+      const slug = ART.slugify(d.slug || d.title);
+      const taken = new Set([...rows.map(r => r.slug), ...SEEDS.map(s => s.slug)]);
+      fill({ ...d, slug: taken.has(slug) ? slug + "-" + Date.now().toString(36).slice(-4) : slug, unit_id: p.unit_id, cover: d.cover || (byId[p.unit_id] ? byId[p.unit_id].gallery[0] : ""), status: "draft" });
+      toast("Draf siap. Periksa lalu simpan.");
+    } catch (x) { toast("Gagal membuat draf: " + x.message); }
+    btn.disabled = false; btn.textContent = "Buat draf artikel";
+  };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const a = current();
+    if (!a.cover && byId[a.unit_id]) a.cover = byId[a.unit_id].gallery[0];
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.slug) || a.slug.length < 3) return toast("Slug hanya huruf kecil, angka, dan tanda hubung");
+    if (SEEDS.some(s => s.slug === a.slug) || rows.some(r => r.slug === a.slug && r.id !== F("id").value)) return toast("Slug sudah dipakai artikel lain");
+    if (a.title.length < 5 || a.body.length < 50) return toast("Judul dan isi artikel wajib diisi");
+    if (a.cover && !safeUrl(a.cover)) return toast("URL gambar harus https://");
+    if (F("id").value) a.id = F("id").value;
+    try { await store.saveArticle(a); toast(a.status === "published" ? "Artikel diterbitkan" : "Draf disimpan"); await loadArticles(); showTab("artikel"); }
+    catch (x) { toast("Gagal: " + x.message); }
+  };
+  $("#artPreview", el).onclick = () => readArticle({ ...current(), published_at: new Date().toISOString() });
+  $("#artNew", el).onclick = () => fill({});
+  el.onclick = async e => {
+    const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+    const a = rows.find(r => String(r.id) === tr.dataset.id);
+    if (e.target.matches("[data-edit]")) fill(a);
+    if (e.target.matches("[data-del]")) {
+      if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "Yakin?"; return; }
+      try { await store.deleteArticle(a.id); await loadArticles(); showTab("artikel"); toast("Artikel dihapus"); } catch (x) { toast("Gagal: " + x.message); }
+    }
+  };
+}
+
 /* ---------------- ROUTER ---------------- */
-const VIEWS = ["unit", "harga", "test-drive", "admin"];
+const VIEWS = ["unit", "harga", "test-drive", "artikel", "admin"];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "unit";
   VIEWS.forEach(x => $("#view-" + x).hidden = x !== v);
@@ -560,7 +736,7 @@ function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
-renderGrid(); route(); loadGallery();
+renderGrid(); route(); loadGallery(); loadArticles();
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }

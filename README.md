@@ -52,6 +52,29 @@ Keamanan data: tabel customer dan test drive hanya bisa dibaca akun admin (Row L
 
 Tanpa langkah ini, AI search tetap berjalan memakai mesin jawaban lokal.
 
+## Langkah 4: artikel & SEO
+
+Website sudah berisi **10 artikel bawaan** (folder `artikel/`, halaman HTML statis yang bisa dibaca Google) dan menu **Artikel** di aplikasi. Admin bisa menulis artikel baru di **Admin > Artikel & AI**:
+- **AI pembuat artikel**: isi topik, kata kunci, unit, panjang, dan gaya bahasa, lalu klik "Buat draf artikel". AI menulis judul, slug, meta description, kata kunci, dan isi berdasarkan data resmi unit. Selalu periksa sebelum diterbitkan.
+- **Cek SEO** otomatis: panjang judul & meta description, kata kunci di judul/pembuka, subjudul, jumlah kata, tautan internal, gambar sampul.
+- Status **Draf** atau **Terbitkan**.
+
+Agar artikel buatan admin punya halaman sendiri (`/artikel/judul-artikel/`) yang bisa dibaca Google, plus `sitemap.xml` dan `robots.txt` otomatis, website perlu di-hosting di **Netlify dengan Edge Functions**:
+1. Jalankan SQL `supabase/schema.sql` (sudah termasuk tabel artikel). Jika schema lama sudah pernah dijalankan, cukup jalankan `supabase/articles.sql`.
+2. Deploy AI artikel: `supabase functions deploy ai-article` (JWT tetap aktif; hanya admin yang bisa memakai).
+3. Di Netlify: **Site configuration > Environment variables**, tambahkan `SUPABASE_URL` dan `SUPABASE_ANON_KEY` (nilai sama dengan `config.js`).
+4. Deploy dengan Netlify CLI dari folder `gwm-pwa` (Netlify Drop tidak menjalankan Edge Functions):
+   ```
+   npm install -g netlify-cli
+   netlify login
+   netlify deploy --prod --dir .
+   ```
+5. Isi `siteUrl` di `config.js` dengan domain Anda, lalu daftarkan `https://domain-anda.com/sitemap.xml` di Google Search Console.
+
+Di hosting selain Netlify: 10 artikel bawaan tetap jalan sebagai halaman statis (jalankan `SITE_URL=https://domain-anda.com node tools/build-articles.mjs` untuk membuat `sitemap.xml`), tetapi artikel buatan admin hanya tampil di dalam aplikasi dan kurang optimal untuk SEO. Untuk itu set `articlePages: false` di `config.js`.
+
+Tips SEO: terbitkan 1-2 artikel per minggu, fokus satu kata kunci per artikel (mis. "mobil listrik jogja", "suv hybrid jogja"), dan tautkan artikel ke halaman test drive/harga.
+
 ## Mengubah konten
 
 - **Logo**: simpan file logo di `icons/logo.png`, lalu ubah `logoUrl` di `config.js` menjadi `"icons/logo.png"`.
@@ -60,7 +83,8 @@ Tanpa langkah ini, AI search tetap berjalan memakai mesin jawaban lokal.
   - Paling bagus: simpan file video di `media/tank-500.mp4` (MP4 H.264, 1920x1080, tanpa suara, sebaiknya di bawah 15 MB) lalu isi `heroVideo: "media/tank-500.mp4"`.
   - Atau link YouTube: `heroVideo: "https://www.youtube.com/watch?v=..."`, dengan `heroVideoStart` / `heroVideoEnd` (detik) untuk memilih potongan. Saat ini: video Tank 500 menit 1:00-1:10, diputar tanpa suara dan berulang.
   - Jika kosong, slide 1 memakai foto TANK 500 dengan gerakan zoom pelan. Slide video tampil 15 detik, slide gambar 6 detik.
-- **Spesifikasi unit / unit baru**: `units.js` (lalu jalankan ulang ekspor ke `supabase/functions/ai-search/units.json` jika memakai AI Claude).
+- **Spesifikasi unit / unit baru**: `units.js`, lalu perbarui juga `supabase/functions/ai-search/units.json` dan `lib/units.json` (data yang dibaca AI dan halaman artikel).
+- **Artikel bawaan**: `lib/articles-seed.mjs`, lalu jalankan `node tools/build-articles.mjs`.
 - **Harga, promo, galeri**: dari panel admin.
 - Setelah mengubah file, naikkan versi `CACHE` di `sw.js` (mis. `gwm-jogja-v2`) agar pengguna mendapat versi baru.
 

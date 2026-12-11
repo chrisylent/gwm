@@ -3,6 +3,8 @@
 // data hanya tersimpan di browser yang sedang dipakai dan tidak terkumpul ke admin lain.
 window.GWM_CONFIG = {
   dealerName: "GWM Jogja",
+  siteUrl: "",
+  articlePages: true,      // true jika hosting Netlify (artikel admin punya halaman SEO sendiri)             // alamat website, mis. "https://gwmjogja.com" (untuk sitemap & SEO artikel)
   // Ganti dengan file logo Anda, mis. "icons/logo.png". Jika gagal dimuat, nama dealer yang tampil.
   logoUrl: "https://www.gwmauto.co.id/media/mj5j30z5/standard-color-logo-horizontal-combination.png",
   whatsapp: "6285141240784", // nomor WA dealer (format 62...), dipakai tombol WhatsApp
