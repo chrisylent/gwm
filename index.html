@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GWM Jogja</title>
+<meta name="description" content="Dealer GWM Yogyakarta: lihat unit HAVAL, TANK, ORA dan WEY, tanya fitur dengan AI, cek harga OTR Yogyakarta dan promo, serta jadwalkan test drive.">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a href="#unit" class="brand" aria-label="Beranda">
+    <img id="logo" alt="" hidden>
+    <span id="brandText">GWM Jogja</span>
+  </a>
+  <span id="modeBadge" class="mode" hidden>Mode demo</span>
+</header>
+
+<main>
+  <!-- UNIT + AI SEARCH -->
+  <section id="view-unit" class="view">
+    <div class="ask">
+      <h1>Cari GWM yang pas untuk Anda</h1>
+      <form id="aiForm" class="aibox" autocomplete="off">
+        <input id="aiInput" type="search" maxlength="300" placeholder="Tanya AI, mis. &quot;mobil listrik paling jauh jarak tempuhnya?&quot;" aria-label="Pertanyaan untuk AI">
+        <button type="submit" class="btn dark" id="aiBtn">Tanya AI</button>
+      </form>
+      <div class="chips" id="quickChips">
+        <button type="button" data-q="Berapa jarak tempuh tiap unit?">Jarak tempuh</button>
+        <button type="button" data-q="Berapa kapasitas baterai tiap unit?">Baterai</button>
+        <button type="button" data-q="Apa garansi tiap unit GWM?">Garansi</button>
+        <button type="button" data-q="Unit mana yang 7 penumpang?">7 penumpang</button>
+        <button type="button" data-q="Unit mana yang cocok untuk off-road 4x4?">Off-road</button>
+      </div>
+      <div id="aiAnswer" class="answer" hidden aria-live="polite"></div>
+    </div>
+
+    <div class="filters">
+      <input id="q" type="search" placeholder="Cari manual: nama model, fitur…" aria-label="Pencarian manual">
+      <div class="seg" id="typeSeg" role="group" aria-label="Jenis mesin">
+        <button type="button" data-t="" class="on">Semua</button>
+        <button type="button" data-t="BEV">Listrik</button>
+        <button type="button" data-t="HEV">Hybrid</button>
+        <button type="button" data-t="PHEV">Plug-in</button>
+        <button type="button" data-t="Diesel">Diesel</button>
+      </div>
+    </div>
+    <div id="grid" class="grid"></div>
+    <p id="empty" class="muted center" hidden>Tidak ada unit yang cocok. Coba kata lain.</p>
+    <p class="muted small center">Spesifikasi dari gwmauto.co.id. Harga OTR Yogyakarta dan promo dapat dilihat setelah mengisi data.</p>
+  </section>
+
+  <!-- HARGA & PROMO -->
+  <section id="view-harga" class="view" hidden>
+    <h2>Harga OTR Yogyakarta &amp; promo</h2>
+    <div id="offerGate"></div>
+    <div id="offers" hidden>
+      <p class="muted" id="offerHello"></p>
+      <h3>Promo berjalan</h3>
+      <div id="promoList" class="promos"></div>
+      <h3>Daftar harga</h3>
+      <div class="scroll"><table class="price"><thead><tr><th>Unit</th><th class="r">Harga OTR Yogyakarta</th></tr></thead><tbody id="priceRows"></tbody></table></div>
+      <p class="muted small">Harga dapat berubah sewaktu-waktu. Hubungi sales kami untuk penawaran terbaru.</p>
+    </div>
+  </section>
+
+  <!-- TEST DRIVE -->
+  <section id="view-test-drive" class="view" hidden>
+    <h2>Jadwalkan test drive</h2>
+    <p class="muted">Isi data di bawah, tim kami akan menghubungi Anda untuk konfirmasi jadwal.</p>
+    <form id="tdForm" class="form" novalidate>
+      <label>Unit yang ingin dicoba<select name="unit_id" required id="tdUnit"></select></label>
+      <label>Nama lengkap<input name="name" required autocomplete="name"></label>
+      <div class="two">
+        <label>No. telepon / WhatsApp<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      </div>
+      <label>Alamat lengkap<textarea name="address" required rows="2" autocomplete="street-address" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan"></textarea></label>
+      <label>Kota / kabupaten<input name="city" required placeholder="mis. Sleman"></label>
+      <div class="two">
+        <label>Tanggal yang diinginkan<input name="preferred_date" type="date" required></label>
+        <label>Jam<select name="preferred_time" required><option value="">Pilih jam</option><option>09.00-11.00</option><option>11.00-13.00</option><option>13.00-15.00</option><option>15.00-17.00</option></select></label>
+      </div>
+      <label>Lokasi test drive<select name="location" required><option value="showroom">Di showroom</option><option value="rumah">Di rumah / kantor saya</option></select></label>
+      <label>Catatan (opsional)<textarea name="notes" rows="2"></textarea></label>
+      <label class="check"><input type="checkbox" name="has_license" required> Saya memiliki SIM A yang masih berlaku</label>
+      <label class="check"><input type="checkbox" name="consent" required> Saya setuju data saya dipakai GWM Jogja untuk menghubungi saya terkait test drive</label>
+      <p class="err" id="tdErr" hidden></p>
+      <button class="btn dark wide" type="submit">Kirim permintaan test drive</button>
+    </form>
+    <div id="tdDone" class="done" hidden></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="view-admin" class="view" hidden>
+    <div id="adminLogin">
+      <h2>Login admin</h2>
+      <form id="loginForm" class="form narrow">
+        <label>Email<input name="email" type="email" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <p class="err" id="loginErr" hidden></p>
+        <button class="btn dark wide">Masuk</button>
+      </form>
+    </div>
+    <div id="adminPanel" hidden>
+      <div class="adminhead"><h2>Panel admin</h2><button class="btn ghost" id="logoutBtn" type="button">Keluar</button></div>
+      <div class="tabs" role="tablist">
+        <button data-tab="harga" class="on" role="tab">Harga</button>
+        <button data-tab="promo" role="tab">Promo</button>
+        <button data-tab="galeri" role="tab">Galeri</button>
+        <button data-tab="leads" role="tab">Data customer</button>
+        <button data-tab="td" role="tab">Test drive</button>
+      </div>
+      <div id="tab-harga" class="tab"></div>
+      <div id="tab-promo" class="tab" hidden></div>
+      <div id="tab-galeri" class="tab" hidden></div>
+      <div id="tab-leads" class="tab" hidden></div>
+      <div id="tab-td" class="tab" hidden></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom" aria-label="Navigasi">
+  <a href="#unit" data-v="unit"><svg viewBox="0 0 24 24"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/></svg>Unit</a>
+  <a href="#harga" data-v="harga"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Harga &amp; promo</a>
+  <a href="#test-drive" data-v="test-drive"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M5 16l5-3M19 16l-5-3"/></svg>Test drive</a>
+  <a href="#admin" data-v="admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Admin</a>
+</nav>
+
+<!-- Galeri -->
+<div class="modal" id="galleryModal" hidden role="dialog" aria-modal="true" aria-labelledby="galTitle">
+  <div class="sheet wide">
+    <div class="sheethead"><h3 id="galTitle"></h3><button class="x" data-close aria-label="Tutup">✕</button></div>
+    <div class="gal" id="galTrack" tabindex="0"></div>
+    <div class="galnav"><button class="btn ghost" id="galPrev">Sebelumnya</button><span id="galCount" class="muted"></span><button class="btn ghost" id="galNext">Berikutnya</button></div>
+  </div>
+</div>
+
+<!-- Form data customer -->
+<div class="modal" id="leadModal" hidden role="dialog" aria-modal="true" aria-labelledby="leadTitle">
+  <div class="sheet">
+    <div class="sheethead"><h3 id="leadTitle">Lihat harga &amp; promo</h3><button class="x" data-close aria-label="Tutup">✕</button></div>
+    <p class="muted">Isi data singkat ini untuk melihat harga OTR Yogyakarta dan promo terbaru.</p>
+    <form id="leadForm" class="form" novalidate></form>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="units.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
