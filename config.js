@@ -10,7 +10,9 @@ window.GWM_CONFIG = {
   //  - file video sendiri (paling bagus & cepat), mis. "media/tank-500.mp4" (MP4 H.264, 1920x1080, < 15 MB, tanpa suara)
   //  - link YouTube, mis. "https://www.youtube.com/watch?v=XXXXXXXXXXX" (diputar tanpa suara & berulang)
   // Jika kosong, slide pertama memakai foto TANK 500 dengan gerakan zoom pelan.
-  heroVideo: "",
+  heroVideo: "https://www.youtube.com/watch?v=8n9Potg0wyw",
+  heroVideoStart: 60,      // detik mulai (1:00), khusus link YouTube
+  heroVideoEnd: 70,        // detik selesai (1:10), lalu diulang dari heroVideoStart
   supabaseUrl: "",         // contoh: https://abcdefgh.supabase.co
   supabaseAnonKey: "",     // "anon public" key dari Supabase > Project Settings > API
   // Hanya dipakai di MODE DEMO. Di mode Supabase, login admin memakai Supabase Auth

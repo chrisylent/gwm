@@ -220,7 +220,7 @@ function heroMedia(u, kind, i) {
   const img = `<img src="${poster}" alt="" ${i ? 'loading="lazy"' : ""} onerror="this.style.display='none'">`;
   if (kind !== "video") return img;
   const src = String(CFG.heroVideo || "").trim(), yt = youtubeId(src);
-  if (yt && !reduced) return img + `<div class="ytWrap"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&mute=1&loop=1&playlist=${yt}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1" title="Video TANK 500" allow="autoplay; encrypted-media; picture-in-picture" tabindex="-1"></iframe></div>`;
+  if (yt && !reduced) return img + `<div class="ytWrap"><div id="ytPlayer"></div></div>`;
   if (/^(https:\/\/|[\w./-]+\.(mp4|webm)$)/i.test(src) && !/^javascript:/i.test(src)) return `<video class="heroVideo" src="${esc(src)}" poster="${poster}" ${reduced ? "" : "autoplay"} muted loop playsinline preload="metadata" aria-hidden="true"></video>`;
   return img.replace("<img ", '<img class="kenburns" '); // belum ada video: gambar dengan gerak sinematik pelan
 }
@@ -231,14 +231,34 @@ $("#heroTrack").innerHTML = SLIDES.map(([id, title, sub, kind], i) => { const u 
 $("#heroDots").innerHTML = SLIDES.map((_, i) => `<button aria-label="Slide ${i + 1}" data-i="${i}"></button>`).join("");
 const heroTrack = $("#heroTrack");
 const heroVideoEl = $(".heroVideo");
+let ytPlayer = null;
 const heroIdx = () => Math.round(heroTrack.scrollLeft / Math.max(1, heroTrack.clientWidth));
 const heroGo = i => { const n = SLIDES.length; heroTrack.scrollTo({ left: ((i + n) % n) * heroTrack.clientWidth }); };
+let heroLast = -1;
 const heroMark = () => {
-  const k = heroIdx();
+  const k = heroIdx(); if (k === heroLast) return; heroLast = k;
   $$("#heroDots button").forEach((b, i) => b.classList.toggle("on", i === k));
   if (heroVideoEl && !reduced) { if (k === 0) heroVideoEl.play().catch(() => {}); else heroVideoEl.pause(); }
+  if (ytPlayer && ytPlayer.playVideo) { try { k === 0 ? ytPlayer.playVideo() : ytPlayer.pauseVideo(); } catch {} }
 };
 heroTrack.addEventListener("scroll", heroMark, { passive: true }); heroMark();
+
+// YouTube: putar potongan detik heroVideoStart s.d. heroVideoEnd, tanpa suara, berulang.
+if ($("#ytPlayer")) {
+  const yt = youtubeId(CFG.heroVideo), vs = Number(CFG.heroVideoStart) || 0, ve = Number(CFG.heroVideoEnd) || 0;
+  window.onYouTubeIframeAPIReady = () => {
+    ytPlayer = new YT.Player("ytPlayer", {
+      videoId: yt, host: "https://www.youtube-nocookie.com",
+      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, start: vs, ...(ve > vs ? { end: ve } : {}) },
+      events: {
+        onReady: e => { e.target.mute(); e.target.seekTo(vs, true); if (heroIdx() === 0) e.target.playVideo(); e.target.getIframe().closest(".slide").classList.add("ytReady"); },
+        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) { e.target.seekTo(vs, true); e.target.playVideo(); } }
+      }
+    });
+    if (ve > vs) setInterval(() => { try { if (ytPlayer.getCurrentTime && ytPlayer.getCurrentTime() >= ve - 0.15) ytPlayer.seekTo(vs, true); } catch {} }, 200);
+  };
+  const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+}
 let heroHeld = false, heroTick = 0;
 const heroPause = () => { heroHeld = true; };
 $("#heroDots").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { heroGo(+b.dataset.i); heroPause(); } });

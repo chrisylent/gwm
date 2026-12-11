@@ -58,7 +58,7 @@ Tanpa langkah ini, AI search tetap berjalan memakai mesin jawaban lokal.
 - **Nomor WhatsApp / nama dealer**: `config.js` (`whatsapp` sudah diisi 6285141240784; dipakai tombol WA melayang, aksi cepat, dan footer).
 - **Video banner TANK 500 (slide 1)**: isi `heroVideo` di `config.js`.
   - Paling bagus: simpan file video di `media/tank-500.mp4` (MP4 H.264, 1920x1080, tanpa suara, sebaiknya di bawah 15 MB) lalu isi `heroVideo: "media/tank-500.mp4"`.
-  - Atau link YouTube: `heroVideo: "https://www.youtube.com/watch?v=..."` (diputar otomatis tanpa suara dan berulang).
+  - Atau link YouTube: `heroVideo: "https://www.youtube.com/watch?v=..."`, dengan `heroVideoStart` / `heroVideoEnd` (detik) untuk memilih potongan. Saat ini: video Tank 500 menit 1:00-1:10, diputar tanpa suara dan berulang.
   - Jika kosong, slide 1 memakai foto TANK 500 dengan gerakan zoom pelan. Slide video tampil 15 detik, slide gambar 6 detik.
 - **Spesifikasi unit / unit baru**: `units.js` (lalu jalankan ulang ekspor ke `supabase/functions/ai-search/units.json` jika memakai AI Claude).
 - **Harga, promo, galeri**: dari panel admin.

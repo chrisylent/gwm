@@ -238,7 +238,8 @@ dd{margin:0}
 
 /* video hero + WhatsApp */
 .heroVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
-.ytWrap{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ytWrap{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1s}
+.ytReady .ytWrap{opacity:1}
 .ytWrap iframe{position:absolute;top:50%;left:50%;width:max(100%,177.78vh);height:max(100%,56.25vw);transform:translate(-50%,-50%);border:0}
 .slide.cine::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(0,0,0,.55)}
 .kenburns{animation:kb 18s ease-in-out infinite alternate;transform-origin:60% 50%}
