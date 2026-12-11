@@ -202,35 +202,67 @@ $("#detailModal").addEventListener("click", unitClicks);
 $("#heroTrack").addEventListener("click", unitClicks);
 
 /* ---------------- HERO CAROUSEL ---------------- */
+// Slide 1: video sinematik TANK 500 (config.heroVideo). Slide 2 dst: gambar.
 const SLIDES = [
+  ["tank-500-hev", "Petualangan bertemu kemewahan.", "SUV 7 penumpang, 342 hp, jok Nappa dengan pijat.", "video"],
   ["ora-03", "Listrik. Retro. Cerdas.", "Jarak tempuh hingga 400 km (NEDC) dengan baterai LFP 47,8 kWh."],
-  ["wey-g9", "MPV premium Hi4", "Hingga 170 km mode listrik (PHEV) dan kabin kelas eksekutif."],
-  ["jolion-hev", "Hybrid untuk setiap hari", "187 hp, 20 fitur ADAS, garansi baterai 8 tahun."],
-  ["tank-300-hev", "Siap segala medan", "342 hp, 4WD dengan triple lock dan 9 mode berkendara."],
-  ["tank-500-hev", "Petualangan bertemu kemewahan", "SUV 7 penumpang, 342 hp, jok Nappa dengan pijat."]
+  ["wey-g9", "MPV premium Hi4.", "Hingga 170 km mode listrik (PHEV) dan kabin kelas eksekutif."],
+  ["jolion-hev", "Hybrid untuk setiap hari.", "187 hp, 20 fitur ADAS, garansi baterai 8 tahun."],
+  ["tank-300-hev", "Siap segala medan.", "342 hp, 4WD dengan triple lock dan 9 mode berkendara."]
 ];
-$("#heroTrack").innerHTML = SLIDES.map(([id, title, sub], i) => { const u = byId[id]; return `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${SLIDES.length}">
-  <img src="${esc(u.gallery[0])}" alt="" ${i ? 'loading="lazy"' : ""} onerror="this.style.display='none'">
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function youtubeId(v) {
+  const m = String(v || "").match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{11})/) || String(v || "").match(/^([\w-]{11})$/);
+  return m ? m[1] : "";
+}
+function heroMedia(u, kind, i) {
+  const poster = esc(u.gallery[0]);
+  const img = `<img src="${poster}" alt="" ${i ? 'loading="lazy"' : ""} onerror="this.style.display='none'">`;
+  if (kind !== "video") return img;
+  const src = String(CFG.heroVideo || "").trim(), yt = youtubeId(src);
+  if (yt && !reduced) return img + `<div class="ytWrap"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&mute=1&loop=1&playlist=${yt}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1" title="Video TANK 500" allow="autoplay; encrypted-media; picture-in-picture" tabindex="-1"></iframe></div>`;
+  if (/^(https:\/\/|[\w./-]+\.(mp4|webm)$)/i.test(src) && !/^javascript:/i.test(src)) return `<video class="heroVideo" src="${esc(src)}" poster="${poster}" ${reduced ? "" : "autoplay"} muted loop playsinline preload="metadata" aria-hidden="true"></video>`;
+  return img.replace("<img ", '<img class="kenburns" '); // belum ada video: gambar dengan gerak sinematik pelan
+}
+$("#heroTrack").innerHTML = SLIDES.map(([id, title, sub, kind], i) => { const u = byId[id]; return `<div class="slide${kind === "video" ? " cine" : ""}" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${SLIDES.length}">
+  ${heroMedia(u, kind, i)}
   <div class="slideText"><p class="eyebrow">${esc(u.brand)} · ${esc(u.typeLabel)}</p><h1>${esc(u.name)}</h1><p>${esc(title)} ${esc(sub)}</p>
   <div class="row"><button class="btn solidlight" data-detail="${id}">Jelajahi</button><button class="btn light" data-td="${id}">Test drive</button></div></div></div>`; }).join("");
 $("#heroDots").innerHTML = SLIDES.map((_, i) => `<button aria-label="Slide ${i + 1}" data-i="${i}"></button>`).join("");
 const heroTrack = $("#heroTrack");
+const heroVideoEl = $(".heroVideo");
 const heroIdx = () => Math.round(heroTrack.scrollLeft / Math.max(1, heroTrack.clientWidth));
 const heroGo = i => { const n = SLIDES.length; heroTrack.scrollTo({ left: ((i + n) % n) * heroTrack.clientWidth }); };
-const heroMark = () => $$("#heroDots button").forEach((b, i) => b.classList.toggle("on", i === heroIdx()));
+const heroMark = () => {
+  const k = heroIdx();
+  $$("#heroDots button").forEach((b, i) => b.classList.toggle("on", i === k));
+  if (heroVideoEl && !reduced) { if (k === 0) heroVideoEl.play().catch(() => {}); else heroVideoEl.pause(); }
+};
 heroTrack.addEventListener("scroll", heroMark, { passive: true }); heroMark();
-let heroHeld = false;
+let heroHeld = false, heroTick = 0;
 const heroPause = () => { heroHeld = true; };
 $("#heroDots").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { heroGo(+b.dataset.i); heroPause(); } });
 $("#heroPrev").onclick = () => { heroGo(heroIdx() - 1); heroPause(); };
 $("#heroNext").onclick = () => { heroGo(heroIdx() + 1); heroPause(); };
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-if (!reduced) setInterval(() => { const v = location.hash.slice(1); if (!heroHeld && !document.hidden && (v === "" || v === "unit")) heroGo(heroIdx() + 1); }, 6000);
+// Slide video tampil 15 detik, slide gambar 6 detik.
+if (!reduced) setInterval(() => {
+  const v = location.hash.slice(1);
+  if (heroHeld || document.hidden || !(v === "" || v === "unit")) { heroTick = 0; return; }
+  heroTick++;
+  if (heroTick >= (heroIdx() === 0 ? 15 : 6)) { heroTick = 0; heroGo(heroIdx() + 1); }
+}, 1000);
 heroTrack.addEventListener("pointerdown", heroPause);
 
-/* ---------------- AKSI CEPAT & FOOTER ---------------- */
+/* ---------------- WHATSAPP, AKSI CEPAT & FOOTER ---------------- */
+const waNum = String(CFG.whatsapp || "").replace(/\D/g, "");
+const waHref = /^62\d{8,13}$/.test(waNum) ? "https://wa.me/" + waNum + "?text=" + encodeURIComponent(`Halo ${CFG.dealerName || "GWM Jogja"}, saya ingin bertanya tentang unit GWM.`) : "";
+if (waHref) {
+  for (const a of $$("#quickWa, #waFloat, #footWa")) { a.href = waHref; a.target = "_blank"; a.rel = "noopener"; a.hidden = false; }
+  const shown = "+" + waNum.replace(/^(\d{2})(\d{3})(\d{4})(\d+)$/, "$1 $2-$3-$4");
+  $("#footWaNum").textContent = shown;
+  $("#quickWa span").textContent = "WhatsApp " + shown;
+}
 $("#quickAsk").onclick = () => { $("#aiInput").focus(); $(".ask").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); };
-if (/^62\d{8,13}$/.test(CFG.whatsapp || "")) { const a = $("#quickWa"); a.href = "https://wa.me/" + CFG.whatsapp; a.target = "_blank"; a.rel = "noopener"; }
 { const w = safeUrl(byId["tank-500-hev"].gallery[6]); if (w) $("#whyImg").style.backgroundImage = `url("${w}")`; }
 $("#footName").textContent = CFG.dealerName || "GWM Jogja";
 $("#year").textContent = new Date().getFullYear();
