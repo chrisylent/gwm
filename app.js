@@ -138,7 +138,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") $$(".modal:n
 
 /* ---------------- GRID UNIT ---------------- */
 let filterType = "", filterText = "", aiIds = null;
-const short = s => String(s).split(/[(,;.]/)[0].trim();
+const short = s => String(s).split(/[(;]/)[0].trim();
 function statVals(u) {
   return [
     ["Jarak tempuh", u.rangeKm ? `${u.rangeKm} km${u.type === "PHEV" ? " (listrik)" : ""}` : (u.type === "Diesel" ? "Diesel" : "Hybrid")],
@@ -164,25 +164,76 @@ function renderGrid() {
         <span class="count">${n} foto</span>
       </button>
       <div class="body">
-        <div class="kicker">${esc(u.brand)} <span class="badge">${esc(u.typeLabel)}</span> <span>${u.seats} penumpang</span></div>
+        <div class="kicker">${esc(u.brand)} · ${esc(u.typeLabel)} · ${u.seats} penumpang</div>
         <h3>${esc(u.name)}</h3>
         <div class="stats">${statVals(u).map(([k, v]) => `<div class="stat"><b>${k}</b><span>${esc(v)}</span></div>`).join("")}</div>
-        <details><summary>Spesifikasi &amp; fitur</summary>
-          <dl><dt>Jarak tempuh</dt><dd>${esc(u.range)}</dd><dt>Baterai</dt><dd>${esc(u.battery)}</dd><dt>Pengisian</dt><dd>${esc(u.charging)}</dd><dt>Tenaga</dt><dd>${esc(u.power)}</dd><dt>Penggerak</dt><dd>${esc(u.drive)}</dd><dt>Dimensi</dt><dd>${esc(u.dimensions)}</dd>
-          <dt>Garansi</dt><dd>Kendaraan: ${esc(u.warranty.vehicle)}<br>Baterai: ${esc(u.warranty.battery)}<br>Servis: ${esc(u.warranty.service)}</dd></dl>
-          <ul>${u.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
-          <a class="small muted" href="${esc(u.source)}" target="_blank" rel="noopener">Sumber: gwmauto.co.id</a>
-        </details>
-        <div class="actions"><button class="btn" data-price="${u.id}">Lihat harga</button><button class="btn dark" data-td="${u.id}">Test drive</button></div>
+        <div class="actions"><button class="link" data-detail="${u.id}">Jelajahi</button><button class="btn dark" data-td="${u.id}">Test drive</button></div>
       </div></article>`;
   }).join("");
   $("#empty").hidden = list.length > 0;
 }
-$("#grid").addEventListener("click", e => {
+function goTestDrive(id) { $("#tdUnit").value = id || ""; location.hash = "test-drive"; }
+function openDetail(id) {
+  const u = byId[id], imgs = galleryFor(id).map(safeUrl).filter(Boolean);
+  $("#detailBody").innerHTML = `<div class="sheethead"><div><p class="eyebrow" style="margin:0">${esc(u.brand)} · ${esc(u.typeLabel)}</p><h3 id="detTitle">${esc(u.name)}</h3></div><button class="x" data-close aria-label="Tutup">✕</button></div>
+    <div class="detGrid">
+      <div>
+        <button class="photo" data-gal="${u.id}" aria-label="Buka galeri foto"><span class="ph">${esc(u.name)}</span><img src="${esc(imgs[0] || u.hero)}" alt="${esc(u.name)}" onload="this.previousElementSibling.hidden=true" onerror="this.style.display='none'"><span class="count">${imgs.length} foto</span></button>
+        <div class="detStrip">${imgs.slice(1, 5).map(src => `<button data-gal="${u.id}" aria-label="Buka galeri" style="background-image:url('${esc(src).replace(/'/g, "%27")}')"></button>`).join("")}</div>
+        <ul class="feat">${u.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      </div>
+      <div>
+        <dl><dt>Jarak tempuh</dt><dd>${esc(u.range)}</dd><dt>Baterai</dt><dd>${esc(u.battery)}</dd><dt>Pengisian</dt><dd>${esc(u.charging)}</dd><dt>Tenaga</dt><dd>${esc(u.power)}</dd><dt>Penggerak</dt><dd>${esc(u.drive)}</dd><dt>Kapasitas</dt><dd>${u.seats} penumpang</dd><dt>Dimensi</dt><dd>${esc(u.dimensions)}</dd>
+        <dt>Garansi</dt><dd>Kendaraan: ${esc(u.warranty.vehicle)}<br>Baterai: ${esc(u.warranty.battery)}<br>Servis: ${esc(u.warranty.service)}</dd></dl>
+        <div class="actions" style="margin-top:22px"><button class="btn dark" data-td="${u.id}">Test drive</button><button class="btn" data-price="${u.id}">Lihat harga</button></div>
+        <p class="small muted"><a class="muted" href="${esc(u.source)}" target="_blank" rel="noopener">Sumber spesifikasi: gwmauto.co.id</a></p>
+      </div>
+    </div>`;
+  showModal("#detailModal");
+}
+function unitClicks(e) {
   const g = e.target.closest("[data-gal]"); if (g) return openGallery(g.dataset.gal);
-  const p = e.target.closest("[data-price]"); if (p) { location.hash = "harga"; return; }
-  const t = e.target.closest("[data-td]"); if (t) { $("#tdUnit").value = t.dataset.td; location.hash = "test-drive"; }
-});
+  const d = e.target.closest("[data-detail]"); if (d) return openDetail(d.dataset.detail);
+  const p = e.target.closest("[data-price]"); if (p) { $$(".modal:not([hidden])").forEach(hideModal); location.hash = "harga"; return; }
+  const t = e.target.closest("[data-td]"); if (t) { $$(".modal:not([hidden])").forEach(hideModal); goTestDrive(t.dataset.td); }
+}
+$("#grid").addEventListener("click", unitClicks);
+$("#detailModal").addEventListener("click", unitClicks);
+$("#heroTrack").addEventListener("click", unitClicks);
+
+/* ---------------- HERO CAROUSEL ---------------- */
+const SLIDES = [
+  ["ora-03", "Listrik. Retro. Cerdas.", "Jarak tempuh hingga 400 km (NEDC) dengan baterai LFP 47,8 kWh."],
+  ["wey-g9", "MPV premium Hi4", "Hingga 170 km mode listrik (PHEV) dan kabin kelas eksekutif."],
+  ["jolion-hev", "Hybrid untuk setiap hari", "187 hp, 20 fitur ADAS, garansi baterai 8 tahun."],
+  ["tank-300-hev", "Siap segala medan", "342 hp, 4WD dengan triple lock dan 9 mode berkendara."],
+  ["tank-500-hev", "Petualangan bertemu kemewahan", "SUV 7 penumpang, 342 hp, jok Nappa dengan pijat."]
+];
+$("#heroTrack").innerHTML = SLIDES.map(([id, title, sub], i) => { const u = byId[id]; return `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${SLIDES.length}">
+  <img src="${esc(u.gallery[0])}" alt="" ${i ? 'loading="lazy"' : ""} onerror="this.style.display='none'">
+  <div class="slideText"><p class="eyebrow">${esc(u.brand)} · ${esc(u.typeLabel)}</p><h1>${esc(u.name)}</h1><p>${esc(title)} ${esc(sub)}</p>
+  <div class="row"><button class="btn solidlight" data-detail="${id}">Jelajahi</button><button class="btn light" data-td="${id}">Test drive</button></div></div></div>`; }).join("");
+$("#heroDots").innerHTML = SLIDES.map((_, i) => `<button aria-label="Slide ${i + 1}" data-i="${i}"></button>`).join("");
+const heroTrack = $("#heroTrack");
+const heroIdx = () => Math.round(heroTrack.scrollLeft / Math.max(1, heroTrack.clientWidth));
+const heroGo = i => { const n = SLIDES.length; heroTrack.scrollTo({ left: ((i + n) % n) * heroTrack.clientWidth }); };
+const heroMark = () => $$("#heroDots button").forEach((b, i) => b.classList.toggle("on", i === heroIdx()));
+heroTrack.addEventListener("scroll", heroMark, { passive: true }); heroMark();
+let heroHeld = false;
+const heroPause = () => { heroHeld = true; };
+$("#heroDots").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { heroGo(+b.dataset.i); heroPause(); } });
+$("#heroPrev").onclick = () => { heroGo(heroIdx() - 1); heroPause(); };
+$("#heroNext").onclick = () => { heroGo(heroIdx() + 1); heroPause(); };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!reduced) setInterval(() => { const v = location.hash.slice(1); if (!heroHeld && !document.hidden && (v === "" || v === "unit")) heroGo(heroIdx() + 1); }, 6000);
+heroTrack.addEventListener("pointerdown", heroPause);
+
+/* ---------------- AKSI CEPAT & FOOTER ---------------- */
+$("#quickAsk").onclick = () => { $("#aiInput").focus(); $(".ask").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); };
+if (/^62\d{8,13}$/.test(CFG.whatsapp || "")) { const a = $("#quickWa"); a.href = "https://wa.me/" + CFG.whatsapp; a.target = "_blank"; a.rel = "noopener"; }
+{ const w = safeUrl(byId["tank-500-hev"].gallery[6]); if (w) $("#whyImg").style.backgroundImage = `url("${w}")`; }
+$("#footName").textContent = CFG.dealerName || "GWM Jogja";
+$("#year").textContent = new Date().getFullYear();
 $("#q").addEventListener("input", e => { filterText = e.target.value.trim(); renderGrid(); });
 $("#typeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $$("#typeSeg button").forEach(x => x.classList.toggle("on", x === b)); filterType = b.dataset.t; renderGrid(); });
 
@@ -450,7 +501,7 @@ const VIEWS = ["unit", "harga", "test-drive", "admin"];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "unit";
   VIEWS.forEach(x => $("#view-" + x).hidden = x !== v);
-  $$(".bottom a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
+  $$(".bottom a, .topnav a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
   if (v === "harga") renderOffers();
   if (v === "test-drive") prefillTd();
   if (v === "admin") renderAdmin();

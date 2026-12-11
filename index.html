@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -22,16 +22,29 @@
     <img id="logo" alt="" hidden>
     <span id="brandText">GWM Jogja</span>
   </a>
+  <nav class="topnav" aria-label="Menu utama">
+    <a href="#unit" data-v="unit">Model</a>
+    <a href="#harga" data-v="harga">Harga &amp; promo</a>
+    <a href="#test-drive" data-v="test-drive">Test drive</a>
+  </nav>
   <span id="modeBadge" class="mode" hidden>Mode demo</span>
 </header>
 
 <main>
   <!-- UNIT + AI SEARCH -->
   <section id="view-unit" class="view">
+    <div class="hero" aria-roledescription="carousel" aria-label="Sorotan unit">
+      <div class="heroTrack" id="heroTrack"></div>
+      <button class="heroArrow prev" id="heroPrev" aria-label="Slide sebelumnya">&#8249;</button>
+      <button class="heroArrow next" id="heroNext" aria-label="Slide berikutnya">&#8250;</button>
+      <div class="heroDots" id="heroDots"></div>
+    </div>
+
     <div class="ask">
-      <h1>Cari GWM yang pas untuk Anda</h1>
+      <p class="eyebrow">Asisten AI GWM</p>
       <form id="aiForm" class="aibox" autocomplete="off">
-        <input id="aiInput" type="search" maxlength="300" placeholder="Tanya AI, mis. &quot;mobil listrik paling jauh jarak tempuhnya?&quot;" aria-label="Pertanyaan untuk AI">
+        <svg class="aiIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+        <input id="aiInput" type="search" maxlength="300" placeholder="Tanyakan fitur, mis. &quot;mobil listrik paling jauh jarak tempuhnya?&quot;" aria-label="Pertanyaan untuk AI">
         <button type="submit" class="btn dark" id="aiBtn">Tanya AI</button>
       </form>
       <div class="chips" id="quickChips">
@@ -44,19 +57,38 @@
       <div id="aiAnswer" class="answer" hidden aria-live="polite"></div>
     </div>
 
-    <div class="filters">
-      <input id="q" type="search" placeholder="Cari manual: nama model, fitur…" aria-label="Pencarian manual">
-      <div class="seg" id="typeSeg" role="group" aria-label="Jenis mesin">
-        <button type="button" data-t="" class="on">Semua</button>
-        <button type="button" data-t="BEV">Listrik</button>
-        <button type="button" data-t="HEV">Hybrid</button>
-        <button type="button" data-t="PHEV">Plug-in</button>
-        <button type="button" data-t="Diesel">Diesel</button>
+    <div class="sectionHead" id="lineup">
+      <h2 class="caps">Jelajahi model GWM</h2>
+      <div class="filters">
+        <div class="seg" id="typeSeg" role="tablist" aria-label="Jenis mesin">
+          <button type="button" data-t="" class="on">Semua</button>
+          <button type="button" data-t="BEV">Listrik</button>
+          <button type="button" data-t="HEV">Hybrid</button>
+          <button type="button" data-t="PHEV">Plug-in</button>
+          <button type="button" data-t="Diesel">Diesel</button>
+        </div>
+        <input id="q" type="search" placeholder="Cari model atau fitur" aria-label="Pencarian manual">
       </div>
     </div>
     <div id="grid" class="grid"></div>
     <p id="empty" class="muted center" hidden>Tidak ada unit yang cocok. Coba kata lain.</p>
-    <p class="muted small center">Spesifikasi dari gwmauto.co.id. Harga OTR Yogyakarta dan promo dapat dilihat setelah mengisi data.</p>
+
+    <div class="quick">
+      <a href="#test-drive"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M5 16l5-3M19 16l-5-3"/></svg><b>Test drive</b><span>Coba langsung di showroom atau di rumah</span></a>
+      <a href="#harga"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><b>Daftar harga</b><span>Harga OTR Yogyakarta &amp; promo terbaru</span></a>
+      <button type="button" id="quickAsk"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/></svg><b>Tanya AI</b><span>Bandingkan fitur, baterai, dan garansi</span></button>
+      <a id="quickWa" href="#harga"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg><b>Konsultasi sales</b><span>Hubungi tim GWM Jogja</span></a>
+    </div>
+
+    <div class="why">
+      <div class="whyImg" id="whyImg"></div>
+      <div class="whyText">
+        <p class="eyebrow">Ketenangan jangka panjang</p>
+        <h2 class="caps">Garansi baterai hingga 8 tahun</h2>
+        <p>Unit hybrid dan plug-in GWM dilindungi garansi baterai 8 tahun / 200.000 km dan garansi kendaraan hingga 7 tahun / 200.000 km. Tanyakan detail garansi tiap unit ke AI atau tim kami.</p>
+        <a class="btn" href="#test-drive">Jadwalkan test drive</a>
+      </div>
+    </div>
   </section>
 
   <!-- HARGA & PROMO -->
@@ -129,6 +161,15 @@
   </section>
 </main>
 
+<footer class="foot" id="foot">
+  <div class="footIn">
+    <div><b id="footName">GWM Jogja</b><p>Dealer resmi GWM di Yogyakarta untuk HAVAL, TANK, ORA dan WEY.</p></div>
+    <div><b>Menu</b><a href="#unit">Model</a><a href="#harga">Harga &amp; promo</a><a href="#test-drive">Test drive</a><a href="#admin">Admin</a></div>
+    <div><b>Info</b><p>Spesifikasi dari gwmauto.co.id. Harga OTR Yogyakarta dan promo dapat berubah sewaktu-waktu.</p></div>
+  </div>
+  <p class="copy">&copy; <span id="year"></span> GWM Jogja</p>
+</footer>
+
 <nav class="bottom" aria-label="Navigasi">
   <a href="#unit" data-v="unit"><svg viewBox="0 0 24 24"><path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/></svg>Unit</a>
   <a href="#harga" data-v="harga"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Harga &amp; promo</a>
@@ -152,6 +193,11 @@
     <p class="muted">Isi data singkat ini untuk melihat harga OTR Yogyakarta dan promo terbaru.</p>
     <form id="leadForm" class="form" novalidate></form>
   </div>
+</div>
+
+<!-- Detail unit -->
+<div class="modal" id="detailModal" hidden role="dialog" aria-modal="true" aria-labelledby="detTitle">
+  <div class="sheet wide" id="detailBody"></div>
 </div>
 
 <div id="toast" class="toast" hidden></div>
